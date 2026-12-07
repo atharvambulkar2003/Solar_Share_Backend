@@ -1,3 +1,4 @@
+
 pipeline {
     agent {
         label 'ubuntu-wsl'
@@ -15,21 +16,28 @@ pipeline {
             }
         }
 
-        stage('Build backend') {
+        stage('Build Backend') {
             steps {
                 sh 'bash ./mvnw -B clean package -DskipTests'
             }
         }
 
-        stage('Trigger Render deploy') {
+        stage('Trigger Render Deployment') {
             steps {
                 withCredentials([
-                    string(credentialsId: 'render-deploy-hook-url', variable: 'RENDER_DEPLOY_HOOK_URL')
+                    string(
+                        credentialsId: 'render-deploy-hook-url',
+                        variable: 'RENDER_DEPLOY_HOOK_URL'
+                    )
                 ]) {
                     sh '''
                         set +x
-                        curl --fail --silent --show-error --request POST \
-                          "${RENDER_DEPLOY_HOOK_URL}&ref=${GIT_COMMIT}"
+
+                        COMMIT_SHA=$(git rev-parse HEAD)
+
+                        curl --fail --silent --show-error \
+                            --request POST \
+                            "${RENDER_DEPLOY_HOOK_URL}&ref=${COMMIT_SHA}"
                     '''
                 }
             }
